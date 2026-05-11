@@ -1,0 +1,26 @@
+name: Perform Mixeway Scan
+
+on:
+  push:
+
+jobs:
+  mixeway-scan:
+    name: Mixeway Scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v1
+      - name: Prepare variables
+        id: vars
+        shell: bash
+        run: |
+          echo "##[set-output name=branch;]$(echo ${GITHUB_REF#refs/heads/})"
+          echo "::set-output name=sha_short::$(git rev-parse HEAD)"
+      - name: Prepare Mixeway docker image
+        run: |
+          docker pull mixeway/scanner:latest
+      - name: Run Scan
+        run: |
+          docker run -e MODE=STANDALONE -e OSS_USERNAME=jakub.proboszcz.stud@pw.edu.pl \
+              -e OSS_KEY=${{ secrets.sonatype_token }} -e MIXEWAY_URL=https://hub.mixeway.io \
+              -e MIXEWAY_KEY=${{ secrets.mixeway_api_key }} -e MIXEWAY_PROJECT_ID=208 -e MIXEWAY_PROJECT_NAME=JakPro15_lab_secure_app \
+              -e COMMIT_ID=${{ steps.vars.outputs.sha_short }} -e BRANCH=${{ steps.vars.outputs.branch }} -v ${{ github.workspace }}:/opt/sources mixeway/scanner:latest
